@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 每日五分鐘學習追蹤</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+  :root {
+    --bg:#f7f6f2;--bg2:#ffffff;--bg3:#f0ede6;
+    --text:#1a1a1a;--muted:#888;--accent:#2d5a8e;--accent2:#4a7fb5;
+    --green:#2e7d52;--green-bg:#eaf5ee;--amber:#8a5c00;--amber-bg:#fdf4e0;
+    --border:rgba(0,0,0,0.08);--shadow:0 2px 12px rgba(0,0,0,0.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;min-height:100vh;}
+  header{background:var(--bg2);border-bottom:1px solid var(--border);padding:1.25rem 2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;}
+  .logo{font-size:1rem;font-weight:700;color:var(--accent);}
+  .logo span{font-weight:300;color:var(--muted);}
+  .streak{display:flex;align-items:center;gap:8px;background:var(--amber-bg);border:1px solid rgba(138,92,0,0.15);border-radius:20px;padding:0.35rem 0.9rem;font-size:0.82rem;color:var(--amber);font-weight:500;}
+  main{max-width:780px;margin:0 auto;padding:2rem 1.5rem;}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:2rem;}
+  .stat{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;}
+  .stat-n{font-size:1.8rem;font-weight:700;color:var(--accent);line-height:1;}
+  .stat-l{font-size:0.72rem;color:var(--muted);margin-top:4px;}
+  .week-block{background:var(--bg2);border:1px solid var(--border);border-radius:14px;margin-bottom:1rem;overflow:hidden;box-shadow:var(--shadow);}
+  .week-header{padding:0.9rem 1.25rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;}
+  .week-title{font-size:0.95rem;font-weight:500;}
+  .week-meta{font-size:0.75rem;color:var(--muted);margin-top:2px;}
+  .week-right{display:flex;align-items:center;gap:8px;}
+  .week-bar{width:70px;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;}
+  .week-bar-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 0.3s;}
+  .week-pct{font-size:0.75rem;color:var(--muted);min-width:28px;text-align:right;}
+  .week-chev{font-size:0.75rem;color:var(--muted);transition:transform 0.2s;}
+  .week-chev.open{transform:rotate(180deg);}
+  .days{display:none;border-top:1px solid var(--border);}
+  .days.open{display:block;}
+  .day-item{display:flex;align-items:flex-start;gap:12px;padding:0.8rem 1.25rem;border-bottom:1px solid var(--border);transition:background 0.15s;}
+  .day-item:last-child{border-bottom:none;}
+  .day-item:hover{background:var(--bg3);}
+  .day-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);cursor:pointer;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;background:var(--bg);}
+  .day-check.done{background:var(--accent);border-color:var(--accent);}
+  .day-check.done::after{content:'✓';color:white;font-size:11px;font-weight:700;}
+  .day-content{flex:1;}
+  .day-num{font-size:0.7rem;color:var(--muted);margin-bottom:2px;}
+  .day-q{font-size:0.88rem;font-weight:500;color:var(--text);line-height:1.4;}
+  .day-hint{font-size:0.76rem;color:var(--accent2);margin-top:3px;line-height:1.4;}
+  .note-btn{flex-shrink:0;background:none;border:1px solid var(--border);border-radius:6px;padding:3px 9px;font-size:0.72rem;color:var(--muted);cursor:pointer;font-family:inherit;transition:all 0.15s;white-space:nowrap;}
+  .note-btn:hover,.note-btn.has-note{border-color:var(--accent);color:var(--accent);background:rgba(45,90,142,0.05);}
+  .note-area{margin:0 1.25rem 0.75rem;display:none;}
+  .note-area.open{display:block;}
+  .note-area textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.75rem;font-family:inherit;font-size:0.83rem;color:var(--text);resize:vertical;min-height:52px;outline:none;transition:border-color 0.2s;}
+  .note-area textarea:focus{border-color:var(--accent2);}
+  .note-btns{margin-top:5px;display:flex;gap:6px;}
+  .note-btns button{padding:3px 10px;border-radius:6px;font-family:inherit;font-size:0.76rem;cursor:pointer;border:1px solid var(--border);}
+  .note-btns .save{background:var(--accent);color:white;border-color:var(--accent);}
+  .note-btns .cancel{background:none;color:var(--muted);}
+  .add-week{display:block;width:100%;padding:0.85rem;background:none;border:1.5px dashed var(--border);border-radius:14px;color:var(--muted);font-family:inherit;font-size:0.88rem;cursor:pointer;transition:all 0.2s;margin-top:0.5rem;}
+  .add-week:hover{border-color:var(--accent2);color:var(--accent);background:rgba(45,90,142,0.03);}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:100;align-items:center;justify-content:center;padding:1rem;}
+  .modal-bg.open{display:flex;}
+  .modal{background:var(--bg2);border-radius:16px;padding:1.5rem;width:100%;max-width:400px;box-shadow:0 8px 32px rgba(0,0,0,0.15);}
+  .modal h3{font-size:0.95rem;margin-bottom:0.6rem;}
+  .modal p{font-size:0.78rem;color:var(--muted);margin-bottom:0.75rem;line-height:1.5;}
+  .modal textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.75rem;font-family:inherit;font-size:0.85rem;color:var(--text);outline:none;margin-bottom:0.75rem;}
+  .modal-btns{display:flex;gap:8px;justify-content:flex-end;}
+  .modal-btns button{padding:0.45rem 1.1rem;border-radius:8px;font-family:inherit;font-size:0.83rem;cursor:pointer;border:1px solid var(--border);}
+  .modal-btns .confirm{background:var(--accent);color:white;border-color:var(--accent);}
+  .modal-btns .cancel-m{background:none;color:var(--muted);}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">AI 每日五分鐘 <span>學習追蹤</span></div>
+  <div class="streak" id="streakBadge">🔥 連續 0 天</div>
+</header>
+<main>
+  <div class="stats">
+    <div class="stat"><div class="stat-n" id="sDone">0</div><div class="stat-l">已完成</div></div>
+    <div class="stat"><div class="stat-n" id="sTotal">0</div><div class="stat-l">總任務</div></div>
+    <div class="stat"><div class="stat-n" id="sPct">0%</div><div class="stat-l">整體進度</div></div>
+  </div>
+  <div id="weeksContainer"></div>
+  <button class="add-week" onclick="openModal()">＋ 新增下一週</button>
+</main>
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>新增一週（7個問題）</h3>
+    <p>每行一個問題，共7行。問題要小、具體，讓自己搜尋後能在5分鐘內回答。</p>
+    <textarea id="modalText" rows="9" placeholder="第1天的問題&#10;第2天的問題&#10;..."></textarea>
+    <div class="modal-btns">
+      <button class="cancel-m" onclick="closeModal()">取消</button>
+      <button class="confirm" onclick="addWeek()">新增</button>
+    </div>
+  </div>
+</div>
+<script>
+const WEEKS = [
+  {
+    title:"第一週：AI 到底是什麼",
+    days:[
+      {q:"AI 跟一般程式有什麼不同？", hint:"提示：一般程式是人寫規則，AI 是⋯⋯"},
+      {q:"機器學習跟 AI 是什麼關係？", hint:"提示：想成集合的關係，哪個包含哪個？"},
+      {q:"深度學習跟機器學習有什麼不同？", hint:"提示：差別在用了什麼特別的結構"},
+      {q:"神經網路的「神經」是什麼意思？", hint:"提示：跟人類大腦的什麼東西有關？"},
+      {q:"AI 是怎麼「學習」的？", hint:"提示：它需要什麼才能學？"},
+      {q:"訓練資料是什麼？為什麼重要？", hint:"提示：想像你要教小孩認貓，你需要什麼？"},
+      {q:"AI 學完之後產生的「模型」是什麼？", hint:"提示：模型就像是 AI 學完後的⋯⋯"},
+    ]
+  },
+  {
+    title:"第二週：ChatGPT 怎麼運作",
+    days:[
+      {q:"ChatGPT 是什麼類型的 AI？", hint:"提示：搜尋「大型語言模型 LLM」"},
+      {q:"ChatGPT 在預測什麼？", hint:"提示：它每次輸出一個什麼？"},
+      {q:"「參數」在 AI 裡是什麼意思？", hint:"提示：GPT-4 有幾千億個參數，那是什麼？"},
+      {q:"ChatGPT 怎麼知道要說什麼語言？", hint:"提示：跟它訓練的資料有關"},
+      {q:"ChatGPT 有記憶嗎？", hint:"提示：關掉視窗再開，它還記得你嗎？為什麼？"},
+      {q:"什麼是「幻覺」問題？", hint:"提示：AI 為什麼有時候會說假資訊"},
+      {q:"Prompt 是什麼？為什麼很重要？", hint:"提示：你輸入的那段文字叫做什麼"},
+    ]
+  },
+  {
+    title:"第三週：AI 怎麼看圖片",
+    days:[
+      {q:"電腦是怎麼儲存一張圖片的？", hint:"提示：像素、RGB 是什麼"},
+      {q:"AI 怎麼知道圖片裡有一隻貓？", hint:"提示：它需要看過多少張貓的圖片？"},
+      {q:"什麼是影像辨識？", hint:"提示：人臉辨識、車牌辨識都屬於這個"},
+      {q:"AI 辨識圖片會出錯嗎？什麼情況會錯？", hint:"提示：光線不好、角度奇怪時⋯⋯"},
+      {q:"Midjourney 是怎麼從文字生成圖片的？", hint:"提示：搜尋「擴散模型 diffusion model」"},
+      {q:"AI 生成圖片跟人類畫畫有什麼本質不同？", hint:"提示：AI 真的「理解」它在畫什麼嗎？"},
+      {q:"電腦視覺在政府的哪些地方已經被使用？", hint:"提示：交通、安全、身份驗證⋯⋯"},
+    ]
+  },
+  {
+    title:"第四週：AI 與你的未來工作",
+    days:[
+      {q:"公務員的哪些工作 AI 最容易取代？", hint:"提示：重複性高、規則固定的任務"},
+      {q:"公務員的哪些工作 AI 最難取代？", hint:"提示：需要判斷、溝通、政治敏感度的"},
+      {q:"台灣政府在哪些地方已經用了 AI？", hint:"提示：搜尋「台灣政府 AI 數位部」"},
+      {q:"什麼是 RPA？跟 AI 有什麼不同？", hint:"提示：機器人流程自動化，很多機關在導入"},
+      {q:"資料分析跟 AI 有什麼關係？", hint:"提示：AI 的基礎就是資料，分析是第一步"},
+      {q:"懂 AI 的公務員可以做哪些一般人做不到的事？", hint:"提示：想想橋樑角色"},
+      {q:"如果你要讓長官了解 AI，你會怎麼解釋？", hint:"提示：用你工作中的例子來類比"},
+    ]
+  },
+  {
+    title:"第五週：數字與機率的直覺",
+    days:[
+      {q:"為什麼 AI 需要數學？", hint:"提示：AI 的本質是什麼運算？"},
+      {q:"機率 70% 是什麼感覺？AI 怎麼用機率？", hint:"提示：AI 輸出答案時其實給的是機率"},
+      {q:"什麼是平均值？AI 怎麼用平均值？", hint:"提示：最基本的統計概念"},
+      {q:"什麼是「相關性」？跟因果關係有什麼不同？", hint:"提示：冰淇淋銷量跟溺水人數的故事"},
+      {q:"矩陣是什麼？為什麼 AI 一直用到它？", hint:"提示：就是一個表格，但可以做很多運算"},
+      {q:"什麼是梯度下降？用爬山來比喻是什麼？", hint:"提示：AI 怎麼一步步找到最好的答案"},
+      {q:"為什麼 AI 需要 GPU？跟 CPU 有什麼不同？", hint:"提示：跟平行運算有關"},
+    ]
+  },
+  {
+    title:"第六週：Python 的第一步",
+    days:[
+      {q:"Python 是什麼？為什麼 AI 都用 Python？", hint:"提示：搜尋「Python 為什麼流行」"},
+      {q:"什麼是變數？用生活例子解釋", hint:"提示：就像一個裝東西的盒子"},
+      {q:"什麼是函數？為什麼需要函數？", hint:"提示：就像一台機器，放入材料、產出結果"},
+      {q:"什麼是迴圈？什麼時候需要用迴圈？", hint:"提示：重複做同一件事100次，你會怎麼辦？"},
+      {q:"什麼是串列（list）？跟 Excel 的欄位有什麼像的地方？", hint:"提示：一排有順序的東西"},
+      {q:"Python 怎麼讀取一個 Excel 或 CSV 檔案？", hint:"提示：搜尋「pandas 讀取 csv」"},
+      {q:"在哪裡可以免費練習 Python，不用安裝任何東西？", hint:"提示：搜尋「Google Colab」"},
+    ]
+  },
+  {
+    title:"第七週：AI 的倫理與政策",
+    days:[
+      {q:"AI 的偏見是怎麼產生的？", hint:"提示：跟訓練資料的來源有關"},
+      {q:"什麼是演算法歧視？有沒有真實案例？", hint:"提示：搜尋「AI 歧視 招聘 膚色」"},
+      {q:"AI 生成的圖片或文章，版權是誰的？", hint:"提示：各國法律目前還在爭議中"},
+      {q:"什麼是 AI 監管？歐盟的 AI Act 是什麼？", hint:"提示：目前全球最嚴格的 AI 法規"},
+      {q:"Deepfake 是什麼？會帶來什麼問題？", hint:"提示：AI 生成的假影片"},
+      {q:"AI 跟個人隱私有什麼衝突？", hint:"提示：你的資料被拿去訓練 AI，你同意嗎？"},
+      {q:"台灣政府對 AI 有什麼相關政策？", hint:"提示：搜尋「台灣 AI 行動計畫 數位部」"},
+    ]
+  },
+  {
+    title:"第八週：動手的第一步",
+    days:[
+      {q:"打開 Google Colab，跑出你的第一行 Python 程式碼", hint:"提示：colab.research.google.com，輸入 print('hello')"},
+      {q:"用 Python 把數字 1 到 10 全部印出來", hint:"提示：用 for 迴圈，搜尋「python for loop」"},
+      {q:"用 Python 計算你的年齡（用今年減出生年）", hint:"提示：birth = 1995; age = 2025 - birth"},
+      {q:"找一份台灣的公開資料集，看看裡面有什麼", hint:"提示：搜尋「政府資料開放平台 data.gov.tw」"},
+      {q:"用 Python 讀取那份資料集的前5行", hint:"提示：搜尋「pandas read_csv head」"},
+      {q:"把資料集的某一欄做成長條圖", hint:"提示：搜尋「pandas plot bar chart」"},
+      {q:"把你做的圖存成圖片，放到手機相簿裡", hint:"提示：這就是你的第一個作品"},
+    ]
+  },
+];
+
+let data = JSON.parse(localStorage.getItem('aiTracker2') || 'null');
+if(!data){
+  data={weeks:WEEKS.map(w=>({title:w.title,days:w.days.map(d=>({...d,done:false,note:''}))}))}; save();
+}
+
+function save(){localStorage.setItem('aiTracker2',JSON.stringify(data));}
+
+function calcStreak(){
+  const all=data.weeks.flatMap(w=>w.days);
+  let s=0;
+  for(let i=all.length-1;i>=0;i--){if(all[i].done)s++;else break;}
+  return s;
+}
+
+function updateStats(){
+  const all=data.weeks.flatMap(w=>w.days);
+  const done=all.filter(d=>d.done).length,total=all.length;
+  document.getElementById('sDone').textContent=done;
+  document.getElementById('sTotal').textContent=total;
+  document.getElementById('sPct').textContent=total?Math.round(done/total*100)+'%':'0%';
+  document.getElementById('streakBadge').textContent='🔥 連續 '+calcStreak()+' 天';
+}
+
+function renderWeeks(){
+  const c=document.getElementById('weeksContainer');c.innerHTML='';
+  data.weeks.forEach((week,wi)=>{
+    const done=week.days.filter(d=>d.done).length,pct=Math.round(done/week.days.length*100);
+    const b=document.createElement('div');b.className='week-block';
+    b.innerHTML=`
+      <div class="week-header" onclick="toggleWeek(${wi})">
+        <div>
+          <div class="week-title">${week.title}</div>
+          <div class="week-meta">${done}／${week.days.length} 天完成</div>
+        </div>
+        <div class="week-right">
+          <div class="week-bar"><div class="week-bar-fill" style="width:${pct}%"></div></div>
+          <div class="week-pct">${pct}%</div>
+          <div class="week-chev ${wi===0?'open':''}" id="chev${wi}">▼</div>
+        </div>
+      </div>
+      <div class="days ${wi===0?'open':''}" id="days${wi}">
+        ${week.days.map((day,di)=>`
+          <div>
+            <div class="day-item">
+              <div class="day-check ${day.done?'done':''}" onclick="toggleDay(${wi},${di})"></div>
+              <div class="day-content">
+                <div class="day-num">第 ${di+1} 天</div>
+                <div class="day-q">${day.q}</div>
+                <div class="day-hint">${day.hint}</div>
+              </div>
+              <button class="note-btn ${day.note?'has-note':''}" onclick="toggleNote(${wi},${di})">${day.note?'📝':'＋筆記'}</button>
+            </div>
+            <div class="note-area" id="na-${wi}-${di}">
+              <textarea placeholder="用一句話寫下你的理解⋯⋯">${day.note||''}</textarea>
+              <div class="note-btns">
+                <button class="save" onclick="saveNote(${wi},${di})">儲存</button>
+                <button class="cancel" onclick="toggleNote(${wi},${di})">關閉</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+    c.appendChild(b);
+  });
+  updateStats();
+}
+
+function toggleWeek(wi){
+  document.getElementById('days'+wi).classList.toggle('open');
+  document.getElementById('chev'+wi).classList.toggle('open');
+}
+function toggleDay(wi,di){data.weeks[wi].days[di].done=!data.weeks[wi].days[di].done;save();renderWeeks();}
+function toggleNote(wi,di){document.getElementById(`na-${wi}-${di}`).classList.toggle('open');}
+function saveNote(wi,di){
+  const val=document.querySelector(`#na-${wi}-${di} textarea`).value.trim();
+  data.weeks[wi].days[di].note=val;save();renderWeeks();
+}
+function openModal(){document.getElementById('modalBg').classList.add('open');}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');document.getElementById('modalText').value='';}
+function addWeek(){
+  const lines=document.getElementById('modalText').value.trim().split('\n').map(l=>l.trim()).filter(Boolean).slice(0,7);
+  if(!lines.length)return;
+  while(lines.length<7)lines.push('（待填入）');
+  data.weeks.push({title:`第${data.weeks.length+1}週`,days:lines.map(q=>({q,hint:'',done:false,note:''}))});
+  save();renderWeeks();closeModal();
+}
+renderWeeks();
+</script>
+</body>
+</html>
